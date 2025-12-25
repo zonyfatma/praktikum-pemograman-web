@@ -1,0 +1,37 @@
+services:
+  mysql-server:
+    image: mysql:latest       # Menggunakan image MySQL versi terbaru dari Docker Hub
+    container_name: mysql-server  # Nama container akan menjadi 'mysql-server'
+    restart: always           # Container akan otomatis restart jika berhenti/error
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}  # Password root MySQL, diambil dari environment variable
+      MYSQL_DATABASE: ${MYSQL_DATABASE}           # Nama database yang akan dibuat saat pertama kali container dijalankan
+      MYSQL_USER: ${MYSQL_USER}                   # Nama user tambahan yang dibuat
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}           # Password user tambahan
+    ports:
+      - "${MYSQL_PORT}:3306"  # Memetakan port MySQL container (3306) ke host sesuai variabel environment MYSQL_PORT
+    volumes:
+      - db_data:/var/lib/mysql  # Menyimpan data MySQL secara persisten di volume Docker bernama 'db_data'
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin  # Menggunakan image resmi phpMyAdmin
+    container_name: phpmyadmin    # Nama container phpMyAdmin
+    restart: always               # Container akan otomatis restart jika berhenti/error
+    environment:
+      PMA_HOST: mysql-server       # Menentukan host database yang akan diakses (mysql-server)
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD} # Password root MySQL untuk login
+    ports:
+      - "${PHPMYADMIN_PORT}:80"   # Memetakan port 80 container ke host sesuai variabel PHPMYADMIN_PORT
+
+  beritacoding-app:
+    build: .                     # Membuat image dari Dockerfile yang ada di folder proyek saat ini
+    container_name: beritacoding-app  # Nama container aplikasi
+    ports:
+      - "${APP_PORT}:80"          # Memetakan port 80 container ke host sesuai variabel APP_PORT
+    depends_on:
+      - mysql-server             # Memastikan mysql-server dijalankan sebelum aplikasi ini dijalankan
+    volumes:
+      - .:/var/www/html          # Mount folder proyek saat ini ke /var/www/html di container, agar bisa langsung update kode
+
+volumes:
+  db_data:                      # Mendefinisikan volume Docker bernama 'db_data' untuk penyimpanan data MySQL secara persisten
